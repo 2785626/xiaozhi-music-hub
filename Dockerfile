@@ -20,5 +20,4 @@ USER 10001:10001
 EXPOSE 8766
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -S -c "import socket; s=socket.create_connection(('127.0.0.1',8766),3); s.sendall(b'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n'); assert b' 200 ' in s.recv(64); s.close()"
-ENTRYPOINT ["python", "/experiment/service.py"]
-CMD --host 0.0.0.0 --port ${PORT:-8766}
+ENTRYPOINT sh -c 'exec python /experiment/service.py --host 0.0.0.0 --port ${PORT:-8766}'
