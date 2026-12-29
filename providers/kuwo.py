@@ -6,6 +6,7 @@ No third-party source scripts are executed.
 import ast
 import datetime
 import html
+import os
 from pathlib import Path
 import re
 
@@ -49,6 +50,19 @@ def search(keyword):
 
 
 def resolve_audio(song_id):
+    # Primary: hk0 relay (China-side resolve; mobi.kuwo.cn geo-gates overseas IPs).
+    try:
+        response = requests.get('https://api.hk0.cc/api/kuwo',
+                                params={'rid': song_id,
+                                        **({'key': os.environ['HK0_KEY']}
+                                           if os.environ.get('HK0_KEY') else {})},
+                                headers=HEADERS, timeout=10)
+        response.raise_for_status()
+        data = response.json().get('data') or {}
+        if data.get('url') and data.get('playable'):
+            return {'url': data['url'], 'format': 'mp3', 'bitrate': data.get('bit_rate')}
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        pass
     response = requests.get('https://mobi.kuwo.cn/mobi.s',
                             params={'user': '0', 'source': 'kwplayer_ar_8.5.5.0_apk_keluze.apk',
                                     'type': 'convert_url_with_sign', 'br': '128kmp3',
