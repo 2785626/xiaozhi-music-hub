@@ -73,6 +73,17 @@ def search(keyword):
 def resolve_audio(file_hash):
     if not re.fullmatch(r'[A-Za-z0-9]{16,40}', str(file_hash or '')):
         raise ValueError('歌曲标识无效')
+    # Primary: meting relay (China-side resolve; m.kugou.com rate-limits overseas IPs).
+    try:
+        response = requests.get('https://meting.liveling.top/api',
+                                params={'server': 'kugou', 'type': 'url',
+                                        'id': file_hash, 'quality': 'high'},
+                                headers=HEADERS, timeout=10, allow_redirects=False)
+        location = response.headers.get('Location') or ''
+        if response.status in (301, 302) and _valid_audio(location):
+            return {'url': location}
+    except (requests.RequestException, ValueError):
+        pass
     response = requests.get(PLAY_API, params={'cmd': 'playInfo', 'hash': file_hash},
                             headers=HEADERS, timeout=10)
     response.raise_for_status()
