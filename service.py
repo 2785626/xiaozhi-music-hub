@@ -245,7 +245,7 @@ class App(ThreadingHTTPServer):
                                                        stamp=self.pinned_stamp(), **self.playlist_page(params))}
             self.media.prune_missing()
             header = next((p for p in self.catalog.playlist_headers(self.account['username']) if p['id']==params['id']), None)
-            if header is None: raise KeyError(params['id'])
+            if header is None: raise APIError(70, 'Requested data not found or no longer playable')
             entries = [dict(song_entry(row), id=('cache-' if row['cache_file'] else '') + row['key'])
                        for row in self.catalog.playlist_rows(params['id'])]
             return {'playlist': {**header, 'songCount': len(entries), 'entry': entries}}
@@ -380,6 +380,18 @@ class Handler(BaseHTTPRequestHandler):
                  'path': path[:200], 'status': int(code),
                  'client': self.client_address[0]}
         if page: event['page'] = page
+        try:
+            qs = parse_qs(location.query)
+            masked = {}
+            for k in ('u', 'v', 'c', 'f', 's'):
+                if k in qs: masked[k] = qs[k][-1][:20]
+            if 'p' in qs:
+                v = qs['p'][-1]; masked['p'] = 'len%d:%s**' % (len(v), v[:3])
+            if 't' in qs:
+                v = qs['t'][-1]; masked['t'] = 'len%d:%s' % (len(v), v[:6])
+            if masked: event['q'] = masked
+        except Exception:
+            pass
         print(json.dumps(event, ensure_ascii=False), flush=True)
 
     def send_bytes(self, data, mime, status=200):
