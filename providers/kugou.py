@@ -77,10 +77,10 @@ def resolve_audio(file_hash):
     try:
         response = requests.get('https://meting.liveling.top/api',
                                 params={'server': 'kugou', 'type': 'url',
-                                        'id': file_hash, 'quality': 'high'},
+                                        'id': file_hash, 'quality': 'standard'},
                                 headers=HEADERS, timeout=10, allow_redirects=False)
         location = response.headers.get('Location') or ''
-        if response.status in (301, 302) and _valid_audio(location):
+        if response.status_code in (301, 302) and _valid_audio(location):
             return {'url': location}
     except (requests.RequestException, ValueError):
         pass
